@@ -736,6 +736,72 @@
     </div>
   </div>
 
+  <!-- Google Drive-style Share Modal -->
+  <div id="shareModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-md w-full p-4 sm:p-5 shadow-xl space-y-4 my-auto max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h3 id="shareModalTitle" class="text-base font-bold text-slate-900 truncate">Chia sẻ</h3>
+          <p id="shareModalSubtitle" class="text-xs text-slate-500 mt-0.5">Thêm người xem qua Email hoặc chia sẻ qua đường link</p>
+        </div>
+        <button id="closeShareModalBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Add people by email -->
+      <div class="space-y-2">
+        <label for="shareEmailInput" class="text-xs font-bold text-slate-700">1. Thêm người (Email &amp; Quyền)</label>
+        <div class="flex gap-1.5">
+          <input id="shareEmailInput" type="email" placeholder="Nhập email (VD: banbe@gmail.com)" class="flex-1 min-w-0 border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-rose-500" />
+          <select id="shareEmailRoleSelect" class="border border-slate-300 rounded-xl px-2 py-2 text-xs font-semibold bg-white text-slate-700 shrink-0 focus:outline-none focus:ring-2 focus:ring-rose-500">
+            <option value="view">👁️ Xem</option>
+            <option value="edit">✏️ Sửa</option>
+          </select>
+          <button id="addShareEmailBtn" type="button" class="tap-btn px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold shrink-0">
+            Thêm
+          </button>
+        </div>
+        <div id="shareEmailsList" class="space-y-1.5 pt-0.5"></div>
+      </div>
+
+      <!-- Share via Link -->
+      <div class="space-y-2 pt-2 border-t border-slate-100">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <p class="text-xs font-bold text-slate-700">2. Chia sẻ qua đường link</p>
+            <p class="text-[11px] text-slate-500">Bất kỳ ai có đường link này đều truy cập được</p>
+          </div>
+          <button id="toggleShareLinkBtn" type="button" class="tap-btn px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 bg-slate-100 text-slate-700">
+            Bật link
+          </button>
+        </div>
+
+        <div id="shareLinkActiveBox" class="hidden space-y-2 bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-semibold text-slate-600">Quyền của người có link:</span>
+            <select id="shareLinkRoleSelect" class="border border-slate-200 rounded-lg px-2 py-1 text-xs font-semibold bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-rose-500">
+              <option value="view">👁️ Chỉ xem &amp; làm bài</option>
+              <option value="edit">✏️ Được chỉnh sửa</option>
+            </select>
+          </div>
+          <div class="flex gap-1.5">
+            <input id="shareLinkInput" type="text" readonly class="flex-1 min-w-0 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-mono text-slate-700 focus:outline-none" />
+            <button id="copyShareLinkBtn" type="button" class="tap-btn px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shrink-0">
+              Sao chép
+            </button>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] text-emerald-700 font-medium">Link đang hoạt động</span>
+            <button id="resetShareTokenBtn" type="button" class="text-[11px] font-semibold text-slate-500 hover:text-rose-600 underline">
+              Đổi link mới (hủy link cũ)
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- In-page Confirmation Modal -->
   <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
@@ -765,6 +831,7 @@
       UI_STATE: 'tthcm_ui_state_v1',
       DECK_OVERRIDES: 'tthcm_deck_overrides_v1',
       SYNC_CONFIG: 'tthcm_firebase_sync_v1',
+      UNLOCKED_SHARES: 'tthcm_unlocked_shares_v1',
       LOCAL_UPDATED_AT: 'tthcm_local_updated_at_v1'
     };
 
@@ -944,8 +1011,14 @@
       activeTab: savedUIState.activeTab || 'home',
       customFolders: safeGetStorage(STORAGE_KEYS.CUSTOM_FOLDERS, []),
       publicFolders: [],
+      sharedFolders: [],
+      linkFolders: [],
       customDecks: safeGetStorage(STORAGE_KEYS.CUSTOM_DECKS, []),
       publicDecks: [],
+      sharedDecks: [],
+      linkDecks: [],
+      unlockedShares: safeGetStorage(STORAGE_KEYS.UNLOCKED_SHARES, []),
+      shareTarget: null,
       deckOverrides: safeGetStorage(STORAGE_KEYS.DECK_OVERRIDES, {}),
       deckScopeFilter: savedUIState.deckScopeFilter || 'all',
       authMode: 'login',
@@ -993,15 +1066,33 @@
       });
     }
 
+    function isSharedOrUnlocked(item, kind) {
+      if (!item) return false;
+      const myEmail = fbUser && fbUser.email ? fbUser.email.toLowerCase() : '';
+      if (myEmail && Array.isArray(item.sharedWith) && item.sharedWith.includes(myEmail)) return true;
+      if (item.shareLinkEnabled && item.shareToken) {
+        return (state.unlockedShares || []).some(s => s.type === kind && s.id === item.id && s.token === item.shareToken);
+      }
+      return false;
+    }
+
     function getAllFolders() {
       const byId = new Map();
-      // Fallback system folder
-      byId.set(DEFAULT_TTHCM_FOLDER.id, Object.assign({}, DEFAULT_TTHCM_FOLDER));
-      // Public folders from Firestore (can override DEFAULT_TTHCM_FOLDER)
+      const sysFolderVis = systemVisibilityMap[DEFAULT_TTHCM_FOLDER.id];
+      if (sysFolderVis !== 'private' || isAdminUser()) {
+        byId.set(DEFAULT_TTHCM_FOLDER.id, Object.assign({}, DEFAULT_TTHCM_FOLDER, {
+          visibility: sysFolderVis || DEFAULT_TTHCM_FOLDER.visibility
+        }));
+      }
       (state.publicFolders || []).forEach(f => {
         if (f && f.id) byId.set(f.id, f);
       });
-      // User's own folders
+      (state.sharedFolders || []).forEach(f => {
+        if (f && f.id) byId.set(f.id, Object.assign({ isSharedWithMe: true }, f));
+      });
+      (state.linkFolders || []).forEach(f => {
+        if (f && f.id && !byId.has(f.id)) byId.set(f.id, Object.assign({ isSharedWithMe: true }, f));
+      });
       (state.customFolders || []).forEach(f => {
         if (f && f.id) byId.set(f.id, f);
       });
@@ -1011,26 +1102,22 @@
     function getAllDecks() {
       const pubDeckMap = new Map();
       (state.publicDecks || []).forEach(d => { if (d && d.id) pubDeckMap.set(d.id, d); });
+      const sharedDeckMap = new Map();
+      [...(state.sharedDecks || []), ...(state.linkDecks || [])].forEach(d => {
+        if (d && d.id) sharedDeckMap.set(d.id, Object.assign({ isSharedWithMe: true }, d));
+      });
       const customDeckMap = new Map();
       (state.customDecks || []).forEach(d => { if (d && d.id) customDeckMap.set(d.id, d); });
 
       const resolvedBuiltin = builtinDecks.map(d => {
-        // Priority: admin's live customDeck/override -> public Firestore deck -> local override -> hardcoded builtin
         const customVer = customDeckMap.get(d.id);
-        if (customVer) {
-          return {
-            ...d,
-            ...customVer,
-            builtin: true
-          };
-        }
+        if (customVer) return { ...d, ...customVer, builtin: true };
         const pubVer = pubDeckMap.get(d.id);
-        if (pubVer) {
-          return {
-            ...d,
-            ...pubVer,
-            builtin: true
-          };
+        if (pubVer) return { ...d, ...pubVer, builtin: true };
+        const sharedVer = sharedDeckMap.get(d.id);
+        if (sharedVer) return { ...d, ...sharedVer, builtin: true };
+        if (!isAdminUser() && systemVisibilityMap[d.id] === 'private') {
+          return null;
         }
         const ov = state.deckOverrides && state.deckOverrides[d.id];
         if (!ov) return d;
@@ -1042,12 +1129,15 @@
           questions: Array.isArray(ov.questions) ? ov.questions : d.questions,
           edited: true
         };
-      });
+      }).filter(Boolean);
 
-      const myNonBuiltin = (state.customDecks || []).filter(d => !BUILTIN_DECK_IDS.has(d.id));
-      const myIds = new Set(myNonBuiltin.map(d => d.id));
-      const othersPublic = (state.publicDecks || []).filter(d => !BUILTIN_DECK_IDS.has(d.id) && !myIds.has(d.id));
-      return [...resolvedBuiltin, ...myNonBuiltin, ...othersPublic];
+      const extraMap = new Map();
+      (state.publicDecks || []).forEach(d => { if (d && d.id && !BUILTIN_DECK_IDS.has(d.id)) extraMap.set(d.id, d); });
+      (state.sharedDecks || []).forEach(d => { if (d && d.id && !BUILTIN_DECK_IDS.has(d.id)) extraMap.set(d.id, Object.assign({ isSharedWithMe: true }, d)); });
+      (state.linkDecks || []).forEach(d => { if (d && d.id && !BUILTIN_DECK_IDS.has(d.id) && !extraMap.has(d.id)) extraMap.set(d.id, Object.assign({ isSharedWithMe: true }, d)); });
+      (state.customDecks || []).forEach(d => { if (d && d.id && !BUILTIN_DECK_IDS.has(d.id)) extraMap.set(d.id, d); });
+
+      return [...resolvedBuiltin, ...Array.from(extraMap.values())];
     }
 
     function showToast(msg) {
@@ -1167,11 +1257,11 @@
       const myDeckIds = new Set((state.customDecks || []).map(d => d.id));
 
       const filteredDecks = allDecks.filter(d => {
-        if (state.deckScopeFilter === 'mine') {
-          if (d.builtin) return isAdminUser();
-          return myDeckIds.has(d.id) || (myUid && d.ownerId === myUid);
-        }
-        if (state.deckScopeFilter === 'public') return d.visibility === 'public' || !!d.builtin;
+        const isMine = d.builtin ? isAdminUser() : (myDeckIds.has(d.id) || (myUid && d.ownerId === myUid));
+        const hasSharedAccess = !isMine && (d.isSharedWithMe || isSharedOrUnlocked(d, 'deck'));
+        if (!isMine && !hasSharedAccess && d.visibility === 'private') return false;
+        if (state.deckScopeFilter === 'mine') return isMine;
+        if (state.deckScopeFilter === 'public') return d.visibility === 'public';
         if (state.deckScopeFilter === 'builtin') return !!d.builtin;
         return true;
       });
@@ -1182,9 +1272,12 @@
       function renderDeckRow(deck, compact = false) {
         const checked = state.selectedDeckIds.has(deck.id);
         const isMine = deck.builtin ? isAdminUser() : (myDeckIds.has(deck.id) || (myUid && deck.ownerId === myUid));
-        const visBadge = deck.visibility === 'private'
-          ? '<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-bold shrink-0">🔒 Riêng tư</span>'
-          : '<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-bold border border-emerald-200 shrink-0">🌐 Công khai</span>';
+        const isSharedDeck = !isMine && (deck.isSharedWithMe || isSharedOrUnlocked(deck, 'deck'));
+        const visBadge = isSharedDeck
+          ? '<span class="px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 text-[10px] font-bold border border-sky-200 shrink-0">👥 Được chia sẻ</span>'
+          : (deck.visibility === 'private'
+            ? '<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-bold shrink-0">🔒 Riêng tư</span>'
+            : '<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-bold border border-emerald-200 shrink-0">🌐 Công khai</span>');
         const ownerText = (!deck.builtin && !isMine && deck.ownerName) ? ` • ${escapeHtml(deck.ownerName)}` : '';
         const sourceText = deck.builtin ? 'TTHCM' : (isMine ? 'Của tôi' : 'Cộng đồng');
         const label = document.createElement('label');
@@ -1209,7 +1302,15 @@
 
       // Group ALL filtered decks by folder (including built-in TTHCM decks inside folder_tthcm_default)
       const folderMap = new Map();
-      allFolders.forEach(f => folderMap.set(f.id, f));
+      allFolders.forEach(f => {
+        const isMyF = f.id === DEFAULT_TTHCM_FOLDER.id
+          ? isAdminUser()
+          : ((state.customFolders || []).some(cf => cf.id === f.id) || (myUid && f.ownerId === myUid));
+        const hasSharedF = !isMyF && (f.isSharedWithMe || isSharedOrUnlocked(f, 'folder'));
+        if (f.visibility !== 'private' || isMyF || hasSharedF) {
+          folderMap.set(f.id, f);
+        }
+      });
 
       const decksByFolder = new Map();
       const orphanDecks = [];
@@ -1225,7 +1326,7 @@
         }
       });
 
-      allFolders.forEach(folder => {
+      Array.from(folderMap.values()).forEach(folder => {
         const fDecks = decksByFolder.get(folder.id) || [];
         const isMyFolder = folder.id === DEFAULT_TTHCM_FOLDER.id
           ? isAdminUser()
@@ -2423,9 +2524,30 @@
       return smartParseAndFormat(rawText, deckName).questions;
     }
 
+    function canEditDeck(deck) {
+      if (!deck) return false;
+      if (isAdminUser()) return true;
+      const myUid = fbUser ? fbUser.uid : null;
+      const myEmail = fbUser && fbUser.email ? fbUser.email.toLowerCase() : '';
+      if ((state.customDecks || []).some(d => d.id === deck.id && !BUILTIN_DECK_IDS.has(d.id))) return true;
+      if (myUid && deck.ownerId === myUid) return true;
+      if (myEmail && Array.isArray(deck.editorEmails) && deck.editorEmails.includes(myEmail)) return true;
+      if (deck.shareLinkEnabled && deck.shareLinkRole === 'edit' && deck.shareToken) {
+        return (state.unlockedShares || []).some(s =>
+          (s.type === 'deck' && s.id === deck.id && s.token === deck.shareToken) ||
+          (s.type === 'folder' && s.id === deck.folderId)
+        );
+      }
+      return false;
+    }
+
     function getEditableDeckRef(deckId) {
       const custom = state.customDecks.find(d => d.id === deckId);
-      if (custom) return { deck: custom, isBuiltin: BUILTIN_DECK_IDS.has(deckId) };
+      if (custom) return { deck: custom, isBuiltin: BUILTIN_DECK_IDS.has(deckId), isSharedEditable: false };
+      const sharedCandidate = [...(state.sharedDecks || []), ...(state.linkDecks || []), ...(state.publicDecks || [])].find(d => d.id === deckId);
+      if (sharedCandidate && canEditDeck(sharedCandidate)) {
+        return { deck: sharedCandidate, isBuiltin: BUILTIN_DECK_IDS.has(deckId), isSharedEditable: true };
+      }
       const builtin = getAllDecks().find(d => d.id === deckId && d.builtin);
       if (!builtin) return null;
       if (!isAdminUser()) return null;
@@ -2437,12 +2559,32 @@
           questions: builtin.questions.map(q => ({ ...q, o: q.o.slice() }))
         };
       }
-      return { deck: state.deckOverrides[deckId], isBuiltin: true, id: deckId };
+      return { deck: state.deckOverrides[deckId], isBuiltin: true, isSharedEditable: false, id: deckId };
+    }
+
+    async function persistSharedDeckEditToFirestore(deck) {
+      if (!fbDb || !deck || !deck.id) return;
+      try {
+        await fbDb.collection('decks').doc(deck.id).update({
+          name: deck.name,
+          questions: deck.questions || [],
+          updatedAt: new Date().toISOString(),
+          clientWriteId: CLIENT_WRITE_ID
+        });
+      } catch (err) {
+        console.error('persistSharedDeckEdit error:', err);
+        showToast('Không có quyền lưu thay đổi lên Cloud (cần đăng nhập đúng tài khoản được cấp quyền)!');
+      }
     }
 
     function persistDeckEdit(deckId, isBuiltin) {
+      const sharedRef = [...(state.sharedDecks || []), ...(state.linkDecks || []), ...(state.publicDecks || [])].find(d => d.id === deckId);
+      const isCustom = state.customDecks.some(d => d.id === deckId);
+      if (!isCustom && sharedRef && canEditDeck(sharedRef)) {
+        persistSharedDeckEditToFirestore(sharedRef);
+        return;
+      }
       if (isBuiltin && isAdminUser()) {
-        // Also mirror to customDecks so admin pushes live to top-level Firestore decks/{id}
         const ov = state.deckOverrides[deckId] || state.customDecks.find(d => d.id === deckId);
         if (ov) {
           const idx = state.customDecks.findIndex(d => d.id === deckId);
@@ -2451,6 +2593,11 @@
             name: ov.name,
             folderId: ov.folderId !== undefined ? ov.folderId : DEFAULT_TTHCM_FOLDER.id,
             visibility: ov.visibility || 'public',
+            sharedWith: Array.isArray(ov.sharedWith) ? ov.sharedWith : [],
+            editorEmails: Array.isArray(ov.editorEmails) ? ov.editorEmails : [],
+            shareLinkEnabled: !!ov.shareLinkEnabled,
+            shareLinkRole: ov.shareLinkRole || 'view',
+            shareToken: ov.shareToken || '',
             ownerId: fbUser ? fbUser.uid : 'admin',
             ownerEmail: ADMIN_EMAIL,
             ownerName: (fbUser && fbUser.displayName) || 'Admin',
@@ -2756,7 +2903,10 @@
             </div>
             <p class="text-[11px] text-slate-500 pl-5">${count} bộ đề${isSystem ? ' • Thư mục chính (Admin)' : ''}</p>
           </div>
-          <div class="flex items-center gap-1 shrink-0">
+          <div class="flex items-center gap-1 shrink-0 flex-wrap justify-end">
+            <button type="button" data-share-folder="${folder.id}" class="tap-btn px-2 py-1 rounded-lg text-[11px] font-semibold bg-sky-50 border border-sky-200 text-sky-700 hover:bg-sky-100">
+              Chia sẻ
+            </button>
             <button type="button" data-toggle-folder-vis="${folder.id}" class="tap-btn px-2 py-1 rounded-lg text-[11px] font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100">
               ${isPublic ? 'Đặt Riêng tư' : 'Đặt Công khai'}
             </button>
@@ -2777,16 +2927,15 @@
           if (!folder) return;
           folder.visibility = folder.visibility === 'public' ? 'private' : 'public';
           folder.updatedAt = new Date().toISOString();
-          (state.customDecks || []).forEach(d => {
-            if (d.folderId === id) {
-              d.visibility = folder.visibility;
-              d.updatedAt = folder.updatedAt;
-            }
-          });
           safeSetStorage(STORAGE_KEYS.CUSTOM_FOLDERS, state.customFolders);
-          safeSetStorage(STORAGE_KEYS.CUSTOM_DECKS, state.customDecks);
           renderCustomDecksManager();
           showToast(folder.visibility === 'public' ? 'Thư mục đã chuyển sang Công khai!' : 'Thư mục đã chuyển sang Riêng tư!');
+        });
+      });
+
+      listEl.querySelectorAll('[data-share-folder]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          openShareModal('folder', e.currentTarget.dataset.shareFolder);
         });
       });
 
@@ -2815,8 +2964,15 @@
       const el = document.getElementById('customDecksManager');
       const admin = isAdminUser();
       const myCustom = (state.customDecks || []).filter(d => !BUILTIN_DECK_IDS.has(d.id));
+      const myIds = new Set(myCustom.map(d => d.id));
       const builtinResolved = admin ? getAllDecks().filter(d => d.builtin) : [];
-      const ordered = [...myCustom, ...builtinResolved];
+      const sharedEditable = [...(state.sharedDecks || []), ...(state.linkDecks || [])].filter(d =>
+        !myIds.has(d.id) && !BUILTIN_DECK_IDS.has(d.id) && canEditDeck(d)
+      );
+      const sharedEditableBuiltins = !admin ? [...(state.sharedDecks || []), ...(state.linkDecks || [])].filter(d =>
+        BUILTIN_DECK_IDS.has(d.id) && canEditDeck(d)
+      ) : [];
+      const ordered = [...myCustom, ...builtinResolved, ...sharedEditable, ...sharedEditableBuiltins];
       const folders = getManageableFolders();
       el.innerHTML = '';
 
@@ -2827,8 +2983,11 @@
 
       ordered.forEach(deck => {
         const isEditedBuiltin = deck.builtin && state.deckOverrides && state.deckOverrides[deck.id];
+        const isOwner = myIds.has(deck.id) || (deck.builtin && admin) || (fbUser && deck.ownerId === fbUser.uid);
         const isPublic = deck.visibility === 'public';
-        const visBadge = `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0 ${isPublic ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'}">${isPublic ? '🌐 Công khai' : '🔒 Riêng tư'}</span>`;
+        const visBadge = !isOwner
+          ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0 bg-sky-100 text-sky-800">✏️ Được quyền sửa</span>'
+          : `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0 ${isPublic ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'}">${isPublic ? '🌐 Công khai' : '🔒 Riêng tư'}</span>`;
         const folderOptionsHtml = `<option value="">📁 Không thuộc thư mục</option>` + folders.map(f =>
           `<option value="${f.id}" ${deck.folderId === f.id ? 'selected' : ''}>📁 ${escapeHtml(f.name)}</option>`
         ).join('');
@@ -2843,20 +3002,23 @@
                 ${visBadge}
                 ${isEditedBuiltin ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold shrink-0">Đã sửa</span>' : ''}
               </div>
-              <p class="text-xs text-slate-500">${deck.questions.length} câu hỏi • ${deck.builtin ? 'Bộ đề TTHCM (Admin)' : 'Tự tạo'}</p>
+              <p class="text-xs text-slate-500">${deck.questions.length} câu hỏi • ${deck.builtin ? 'Bộ đề TTHCM' : (isOwner ? 'Tự tạo' : `Chia sẻ bởi ${escapeHtml(deck.ownerName || 'Chủ sở hữu')}`)}</p>
             </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <button type="button" data-toggle-deck-vis="${deck.id}" class="tap-btn px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100">${isPublic ? 'Riêng tư' : 'Công khai'}</button>
+            <div class="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
+              ${isOwner ? `<button type="button" data-share-deck="${deck.id}" class="tap-btn px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-sky-50 border border-sky-200 text-sky-700 hover:bg-sky-100">Chia sẻ</button>` : ''}
+              ${isOwner ? `<button type="button" data-toggle-deck-vis="${deck.id}" class="tap-btn px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100">${isPublic ? 'Riêng tư' : 'Công khai'}</button>` : ''}
               <button type="button" data-edit-deck="${deck.id}" class="tap-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-800 hover:bg-slate-100">Sửa đề</button>
-              ${!deck.builtin ? `<button type="button" data-delete-deck="${deck.id}" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-100">Xóa</button>` : ''}
+              ${isOwner && !deck.builtin ? `<button type="button" data-delete-deck="${deck.id}" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-100">Xóa</button>` : ''}
             </div>
           </div>
+          ${isOwner ? `
           <div class="flex items-center gap-2 pt-1 border-t border-slate-200/70">
             <span class="text-[11px] font-semibold text-slate-500 shrink-0">Chuyển vào:</span>
             <select data-move-deck-folder="${deck.id}" class="flex-1 min-w-0 border border-slate-200 rounded-lg px-2 py-1 text-xs bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-rose-500">
               ${folderOptionsHtml}
             </select>
           </div>
+          ` : ''}
         `;
         el.appendChild(row);
       });
@@ -2885,6 +3047,12 @@
           persistDeckEdit(id, ref.isBuiltin);
           renderCustomDecksManager();
           showToast(ref.deck.visibility === 'public' ? 'Bộ đề đã chuyển sang Công khai!' : 'Bộ đề đã chuyển sang Riêng tư!');
+        });
+      });
+
+      el.querySelectorAll('[data-share-deck]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          openShareModal('deck', e.currentTarget.dataset.shareDeck);
         });
       });
 
@@ -3457,6 +3625,21 @@ Giải thích: Phần giải thích ngắn gọn (tùy chọn).`;
       document.getElementById('googleSignInQuickBtn').addEventListener('click', openSyncModal);
       document.getElementById('googleSignInModalBtn').addEventListener('click', signInWithGoogle);
       document.getElementById('signOutFirebaseBtn').addEventListener('click', signOutFromFirebase);
+      document.getElementById('closeShareModalBtn').addEventListener('click', closeShareModal);
+      document.getElementById('addShareEmailBtn').addEventListener('click', addShareEmail);
+      document.getElementById('shareEmailInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); addShareEmail(); }
+      });
+      document.getElementById('toggleShareLinkBtn').addEventListener('click', toggleShareLink);
+      document.getElementById('shareLinkRoleSelect').addEventListener('change', (e) => {
+        const target = getShareTargetItem();
+        if (!target) return;
+        target.item.shareLinkRole = e.target.value === 'edit' ? 'edit' : 'view';
+        persistShareTarget(target);
+        showToast(target.item.shareLinkRole === 'edit' ? 'Link đã cấp quyền Chỉnh sửa!' : 'Link chỉ có quyền Xem!');
+      });
+      document.getElementById('copyShareLinkBtn').addEventListener('click', copyShareLink);
+      document.getElementById('resetShareTokenBtn').addEventListener('click', resetShareToken);
 
       document.getElementById('modalCancelBtn').addEventListener('click', closeModal);
       document.getElementById('modalConfirmBtn').addEventListener('click', () => {
@@ -3521,6 +3704,7 @@ Giải thích: Phần giải thích ngắn gọn (tùy chọn).`;
     let fbUnsubs = [];
     let fbPublicUnsubs = [];
     let fbInitialSyncDone = false;
+    let systemVisibilityMap = {};
     const pendingSyncSlices = new Set();
 
     function initFirebaseSDK() {
@@ -3854,6 +4038,11 @@ Giải thích: Phần giải thích ngắn gọn (tùy chọn).`;
           id: folder.id,
           name: folder.name,
           visibility: folder.visibility || 'private',
+          sharedWith: Array.isArray(folder.sharedWith) ? folder.sharedWith : [],
+          editorEmails: Array.isArray(folder.editorEmails) ? folder.editorEmails : [],
+          shareLinkEnabled: !!folder.shareLinkEnabled,
+          shareLinkRole: folder.shareLinkRole || 'view',
+          shareToken: folder.shareToken || '',
           ownerId: user.uid,
           ownerName,
           clientWriteId: CLIENT_WRITE_ID,
@@ -3869,6 +4058,7 @@ Giải thích: Phần giải thích ngắn gọn (tùy chọn).`;
         batch.set(colRef.doc(docId), data);
       });
       await batch.commit();
+      await syncAdminSystemVisibility(user);
     }
 
     async function pushDecksToFirestore(user) {
@@ -3883,6 +4073,11 @@ Giải thích: Phần giải thích ngắn gọn (tùy chọn).`;
           name: deck.name,
           folderId: deck.folderId || '',
           visibility: deck.visibility || 'private',
+          sharedWith: Array.isArray(deck.sharedWith) ? deck.sharedWith : [],
+          editorEmails: Array.isArray(deck.editorEmails) ? deck.editorEmails : [],
+          shareLinkEnabled: !!deck.shareLinkEnabled,
+          shareLinkRole: deck.shareLinkRole || 'view',
+          shareToken: deck.shareToken || '',
           ownerId: user.uid,
           ownerName,
           questions: deck.questions || [],
@@ -3921,6 +4116,7 @@ Giải thích: Phần giải thích ngắn gọn (tùy chọn).`;
         ovBatch.set(ovCol.doc(docId), data);
       });
       await ovBatch.commit();
+      await syncAdminSystemVisibility(user);
     }
 
     async function pushHistoryToFirestore(user) {
@@ -3973,6 +4169,11 @@ Giải thích: Phần giải thích ngắn gọn (tùy chọn).`;
       detachPublicListeners();
       if (!fbDb) return;
       try {
+        const unsubSysVis = fbDb.collection('meta').doc('system_visibility').onSnapshot(snap => {
+          systemVisibilityMap = snap.exists ? (snap.data() || {}) : {};
+          if (state.activeTab === 'home') renderHome();
+        }, err => console.warn('System visibility listener:', err));
+
         const unsubPubFolders = fbDb.collection('folders').where('visibility', '==', 'public').onSnapshot(snap => {
           state.publicFolders = snap.docs.map(doc => Object.assign({ id: doc.id }, doc.data()));
           if (state.activeTab === 'home') renderHome();
@@ -3983,9 +4184,26 @@ Giải thích: Phần giải thích ngắn gọn (tùy chọn).`;
           if (state.activeTab === 'home') renderHome();
         }, err => console.warn('Public decks listener:', err));
 
-        fbPublicUnsubs.push(unsubPubFolders, unsubPubDecks);
+        fbPublicUnsubs.push(unsubSysVis, unsubPubFolders, unsubPubDecks);
       } catch (e) {
         console.warn('attachPublicListeners error:', e);
+      }
+    }
+
+    async function syncAdminSystemVisibility(user) {
+      if (!fbDb || !user || !user.email || user.email.toLowerCase() !== ADMIN_EMAIL) return;
+      const visPayload = {};
+      const tthcmFolder = (state.customFolders || []).find(f => f.id === DEFAULT_TTHCM_FOLDER.id);
+      visPayload[DEFAULT_TTHCM_FOLDER.id] = tthcmFolder ? (tthcmFolder.visibility || 'public') : 'public';
+      BUILTIN_DECK_IDS.forEach(bid => {
+        const d = (state.customDecks || []).find(x => x.id === bid);
+        visPayload[bid] = d ? (d.visibility || 'public') : 'public';
+      });
+      systemVisibilityMap = visPayload;
+      try {
+        await fbDb.collection('meta').doc('system_visibility').set(visPayload);
+      } catch (e) {
+        console.warn('syncAdminSystemVisibility error:', e);
       }
     }
 
@@ -4208,6 +4426,21 @@ Giải thích: Phần giải thích ngắn gọn (tùy chọn).`;
         updateSyncUI();
       });
 
+      if (user.email) {
+        const em = user.email.toLowerCase();
+        const unsubSharedFolders = fbDb.collection('folders').where('sharedWith', 'array-contains', em).onSnapshot(snap => {
+          state.sharedFolders = snap.docs.map(doc => Object.assign({ id: doc.id }, doc.data()));
+          if (state.activeTab === 'home') renderHome();
+        }, err => console.warn('Shared folders listener:', err));
+
+        const unsubSharedDecks = fbDb.collection('decks').where('sharedWith', 'array-contains', em).onSnapshot(snap => {
+          state.sharedDecks = snap.docs.map(doc => Object.assign({ id: doc.id, builtin: false }, doc.data()));
+          if (state.activeTab === 'home') renderHome();
+        }, err => console.warn('Shared decks listener:', err));
+
+        fbUnsubs.push(unsubSharedFolders, unsubSharedDecks);
+      }
+
       fbUnsubs.push(unsubState, unsubFolders, unsubDecks, unsubHistory);
     }
 
@@ -4284,6 +4517,8 @@ Giải thích: Phần giải thích ngắn gọn (tùy chọn).`;
     async function signOutFromFirebase() {
       if (!fbAuth) return;
       detachFirebaseListeners();
+      state.sharedFolders = [];
+      state.sharedDecks = [];
       fbInitialSyncDone = false;
       try {
         await fbAuth.signOut();
@@ -4291,6 +4526,277 @@ Giải thích: Phần giải thích ngắn gọn (tùy chọn).`;
         showToast('Đã đăng xuất khỏi tài khoản');
       } catch (err) {
         showToast('Lỗi khi đăng xuất');
+      }
+    }
+
+    function getShareTargetItem() {
+      if (!state.shareTarget) return null;
+      const { type, id } = state.shareTarget;
+      if (type === 'folder') {
+        let folder = (state.customFolders || []).find(f => f.id === id);
+        if (!folder && id === DEFAULT_TTHCM_FOLDER.id && isAdminUser()) {
+          folder = Object.assign({}, DEFAULT_TTHCM_FOLDER, {
+            ownerId: fbUser ? fbUser.uid : 'admin',
+            ownerName: (fbUser && fbUser.displayName) || 'Admin'
+          });
+          state.customFolders.unshift(folder);
+        }
+        return folder ? { item: folder, isFolder: true } : null;
+      }
+      const ref = getEditableDeckRef(id);
+      return ref ? { item: ref.deck, isFolder: false, isBuiltin: ref.isBuiltin } : null;
+    }
+
+    function persistShareTarget(targetObj) {
+      if (!targetObj) return;
+      targetObj.item.updatedAt = new Date().toISOString();
+      if (targetObj.isFolder) {
+        safeSetStorage(STORAGE_KEYS.CUSTOM_FOLDERS, state.customFolders);
+        // Propagate sharedWith / shareLinkEnabled to decks inside this folder so recipients can access them too
+        const folderId = targetObj.item.id;
+        const folderEmails = targetObj.item.sharedWith || [];
+        const folderEditors = targetObj.item.editorEmails || [];
+        if (isAdminUser()) {
+          builtinDecks.forEach(bd => {
+            const existing = (state.customDecks || []).find(d => d.id === bd.id);
+            const effFolderId = existing ? existing.folderId : bd.folderId;
+            if (effFolderId === folderId) {
+              const ref = getEditableDeckRef(bd.id);
+              if (ref) {
+                ref.deck.sharedWith = Array.from(new Set([...(ref.deck.sharedWith || []), ...folderEmails]));
+                ref.deck.editorEmails = Array.from(new Set([...(ref.deck.editorEmails || []), ...folderEditors]));
+                if (targetObj.item.shareLinkEnabled) {
+                  ref.deck.shareLinkEnabled = true;
+                  ref.deck.shareLinkRole = targetObj.item.shareLinkRole || 'view';
+                  if (!ref.deck.shareToken) ref.deck.shareToken = targetObj.item.shareToken;
+                }
+                persistDeckEdit(bd.id, true);
+              }
+            }
+          });
+        }
+        (state.customDecks || []).forEach(d => {
+          if (d.folderId === folderId) {
+            d.sharedWith = Array.from(new Set([...(d.sharedWith || []), ...folderEmails]));
+            d.editorEmails = Array.from(new Set([...(d.editorEmails || []), ...folderEditors]));
+            if (targetObj.item.shareLinkEnabled) {
+              d.shareLinkEnabled = true;
+              d.shareLinkRole = targetObj.item.shareLinkRole || 'view';
+              if (!d.shareToken) d.shareToken = targetObj.item.shareToken;
+            }
+          }
+        });
+        safeSetStorage(STORAGE_KEYS.CUSTOM_DECKS, state.customDecks);
+      } else {
+        persistDeckEdit(state.shareTarget.id, targetObj.isBuiltin);
+      }
+    }
+
+    function renderShareModal() {
+      const target = getShareTargetItem();
+      if (!target) return;
+      const { item, isFolder } = target;
+      document.getElementById('shareModalTitle').textContent = `Chia sẻ ${isFolder ? 'thư mục' : 'bộ đề'}: ${item.name}`;
+
+      const emailsEl = document.getElementById('shareEmailsList');
+      const emails = Array.isArray(item.sharedWith) ? item.sharedWith : [];
+      const editors = Array.isArray(item.editorEmails) ? item.editorEmails : [];
+      emailsEl.innerHTML = '';
+      if (emails.length === 0) {
+        emailsEl.innerHTML = '<p class="text-[11px] text-slate-400">Chưa chia sẻ cho email nào.</p>';
+      } else {
+        emails.forEach(em => {
+          const isEd = editors.includes(em);
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs';
+          row.innerHTML = `
+            <span class="font-medium text-slate-800 truncate">${escapeHtml(em)}</span>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <select data-change-email-role="${escapeHtml(em)}" class="border border-slate-200 rounded-lg px-1.5 py-0.5 text-[11px] font-semibold bg-white text-slate-700">
+                <option value="view" ${!isEd ? 'selected' : ''}>👁️ Xem</option>
+                <option value="edit" ${isEd ? 'selected' : ''}>✏️ Sửa</option>
+              </select>
+              <button type="button" data-remove-share-email="${escapeHtml(em)}" class="px-1.5 py-0.5 text-slate-400 hover:text-rose-600 font-bold">×</button>
+            </div>
+          `;
+          emailsEl.appendChild(row);
+        });
+        emailsEl.querySelectorAll('[data-change-email-role]').forEach(sel => {
+          sel.addEventListener('change', (e) => {
+            const em = e.currentTarget.dataset.changeEmailRole;
+            const role = e.currentTarget.value;
+            if (!Array.isArray(item.editorEmails)) item.editorEmails = [];
+            if (role === 'edit') {
+              if (!item.editorEmails.includes(em)) item.editorEmails.push(em);
+            } else {
+              item.editorEmails = item.editorEmails.filter(x => x !== em);
+            }
+            persistShareTarget(target);
+            showToast(`Đã đổi quyền của ${em} thành ${role === 'edit' ? 'Chỉnh sửa' : 'Xem'}`);
+          });
+        });
+        emailsEl.querySelectorAll('[data-remove-share-email]').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            const em = e.currentTarget.dataset.removeShareEmail;
+            item.sharedWith = (item.sharedWith || []).filter(x => x !== em);
+            item.editorEmails = (item.editorEmails || []).filter(x => x !== em);
+            persistShareTarget(target);
+            renderShareModal();
+            showToast(`Đã gỡ quyền của ${em}`);
+          });
+        });
+      }
+
+      const toggleBtn = document.getElementById('toggleShareLinkBtn');
+      const linkBox = document.getElementById('shareLinkActiveBox');
+      const linkInput = document.getElementById('shareLinkInput');
+      const linkRoleSel = document.getElementById('shareLinkRoleSelect');
+      const enabled = !!item.shareLinkEnabled && !!item.shareToken;
+      toggleBtn.textContent = enabled ? 'Tắt link' : 'Bật link';
+      toggleBtn.className = `tap-btn px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 ${enabled ? 'bg-rose-100 text-rose-700 hover:bg-rose-200' : 'bg-emerald-600 text-white hover:bg-emerald-700'}`;
+      linkBox.classList.toggle('hidden', !enabled);
+      if (enabled) {
+        if (linkRoleSel) linkRoleSel.value = item.shareLinkRole === 'edit' ? 'edit' : 'view';
+        const baseUrl = window.location.origin && window.location.origin !== 'null'
+          ? (window.location.origin + window.location.pathname)
+          : window.location.href.split('?')[0];
+        linkInput.value = `${baseUrl}?share=${isFolder ? 'folder' : 'deck'}:${item.id}:${item.shareToken}`;
+      }
+    }
+
+    function openShareModal(type, id) {
+      state.shareTarget = { type, id };
+      document.getElementById('shareEmailInput').value = '';
+      renderShareModal();
+      document.getElementById('shareModal').classList.remove('hidden');
+    }
+
+    function closeShareModal() {
+      document.getElementById('shareModal').classList.add('hidden');
+      state.shareTarget = null;
+    }
+
+    function addShareEmail() {
+      const inp = document.getElementById('shareEmailInput');
+      const raw = (inp.value || '').trim().toLowerCase();
+      if (!raw || !raw.includes('@')) {
+        showToast('Vui lòng nhập email hợp lệ!');
+        return;
+      }
+      const role = document.getElementById('shareEmailRoleSelect').value === 'edit' ? 'edit' : 'view';
+      const target = getShareTargetItem();
+      if (!target) return;
+      if (!Array.isArray(target.item.sharedWith)) target.item.sharedWith = [];
+      if (!Array.isArray(target.item.editorEmails)) target.item.editorEmails = [];
+      if (!target.item.sharedWith.includes(raw)) target.item.sharedWith.push(raw);
+      if (role === 'edit' && !target.item.editorEmails.includes(raw)) target.item.editorEmails.push(raw);
+      if (role === 'view') target.item.editorEmails = target.item.editorEmails.filter(x => x !== raw);
+      persistShareTarget(target);
+      inp.value = '';
+      renderShareModal();
+      showToast(`Đã cấp quyền ${role === 'edit' ? 'Chỉnh sửa' : 'Xem'} cho ${raw}`);
+    }
+
+    function toggleShareLink() {
+      const target = getShareTargetItem();
+      if (!target) return;
+      if (target.item.shareLinkEnabled) {
+        target.item.shareLinkEnabled = false;
+        showToast('Đã tắt link chia sẻ');
+      } else {
+        target.item.shareLinkEnabled = true;
+        if (!target.item.shareToken) {
+          target.item.shareToken = 's_' + Math.random().toString(36).slice(2, 10);
+        }
+        showToast('Đã bật link chia sẻ!');
+      }
+      persistShareTarget(target);
+      renderShareModal();
+    }
+
+    function resetShareToken() {
+      const target = getShareTargetItem();
+      if (!target) return;
+      target.item.shareLinkEnabled = true;
+      target.item.shareToken = 's_' + Math.random().toString(36).slice(2, 10);
+      persistShareTarget(target);
+      renderShareModal();
+      showToast('Đã tạo link mới và hủy link cũ!');
+    }
+
+    function copyShareLink() {
+      const inp = document.getElementById('shareLinkInput');
+      if (!inp || !inp.value) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(inp.value).then(() => showToast('Đã sao chép link chia sẻ!')).catch(() => {
+          inp.select();
+          document.execCommand('copy');
+          showToast('Đã sao chép link chia sẻ!');
+        });
+      } else {
+        inp.select();
+        document.execCommand('copy');
+        showToast('Đã sao chép link chia sẻ!');
+      }
+    }
+
+    async function resolveUnlockedSharesFromFirestore() {
+      if (!fbDb) return;
+      try {
+        const params = new URLSearchParams(window.location.search || '');
+        const shareParam = params.get('share');
+        if (shareParam && shareParam.includes(':')) {
+          const parts = shareParam.split(':');
+          if (parts.length >= 3) {
+            const [type, id, token] = parts;
+            if ((type === 'folder' || type === 'deck') && id && token) {
+              const exists = (state.unlockedShares || []).some(s => s.type === type && s.id === id && s.token === token);
+              if (!exists) {
+                state.unlockedShares = [...(state.unlockedShares || []).filter(s => !(s.type === type && s.id === id)), { type, id, token }];
+                safeSetStorage(STORAGE_KEYS.UNLOCKED_SHARES, state.unlockedShares);
+              }
+            }
+          }
+        }
+      } catch (e) {}
+
+      const shares = state.unlockedShares || [];
+      if (shares.length === 0) return;
+
+      const loadedFolders = [];
+      const loadedDecks = [];
+      for (const s of shares) {
+        try {
+          if (s.type === 'folder') {
+            const doc = await fbDb.collection('folders').doc(s.id).get();
+            if (doc.exists) {
+              const f = doc.data();
+              if (f && f.shareLinkEnabled && f.shareToken === s.token) {
+                loadedFolders.push(Object.assign({ id: doc.id }, f));
+                const dSnap = await fbDb.collection('decks').where('folderId', '==', s.id).where('shareLinkEnabled', '==', true).get();
+                dSnap.forEach(dd => {
+                  const dData = dd.data();
+                  if (dData) loadedDecks.push(Object.assign({ id: dd.id, builtin: false }, dData));
+                });
+              }
+            }
+          } else if (s.type === 'deck') {
+            const doc = await fbDb.collection('decks').doc(s.id).get();
+            if (doc.exists) {
+              const d = doc.data();
+              if (d && d.shareLinkEnabled && d.shareToken === s.token) {
+                loadedDecks.push(Object.assign({ id: doc.id, builtin: false }, d));
+              }
+            }
+          }
+        } catch (err) {
+          console.warn('resolveUnlockedShares error:', err);
+        }
+      }
+      state.linkFolders = loadedFolders;
+      state.linkDecks = loadedDecks;
+      if (loadedFolders.length > 0 || loadedDecks.length > 0) {
+        if (state.activeTab === 'home') renderHome();
       }
     }
 
@@ -4338,6 +4844,7 @@ Giải thích: Phần giải thích ngắn gọn (tùy chọn).`;
     restoreAppOnLoad();
     if (initFirebaseSDK() && fbAuth) {
       attachPublicListeners();
+      resolveUnlockedSharesFromFirestore();
       fbAuth.getRedirectResult().catch(() => {});
       fbAuth.onAuthStateChanged(user => {
         fbUser = user || null;
