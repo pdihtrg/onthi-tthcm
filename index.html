@@ -4326,7 +4326,7 @@ Giải thích: Phần giải thích ngắn gọn (tùy chọn).`;
         const h = doc.data();
         if (h && h.id) items.push(h);
       });
-      items.sort((a, b) => Date.parse(b.dateIso || 0) - Date.parse(a.dateIso || 0));
+      items.sort((a, b) => Date.parse(b.completedAt || b.dateIso || 0) - Date.parse(a.completedAt || a.dateIso || 0));
       isApplyingRemoteSync = true;
       try {
         state.history = items.slice(0, 50);
@@ -4441,7 +4441,12 @@ Giải thích: Phần giải thích ngắn gọn (tùy chọn).`;
       const desiredMap = new Map();
       (state.history || []).slice(0, 50).forEach(entry => {
         if (!entry || !entry.id) return;
-        desiredMap.set(entry.id, Object.assign({}, entry, { clientWriteId: CLIENT_WRITE_ID }));
+        const clean = JSON.parse(JSON.stringify(entry));
+        const ts = clean.completedAt || clean.dateIso || new Date().toISOString();
+        clean.completedAt = ts;
+        clean.dateIso = ts;
+        clean.clientWriteId = CLIENT_WRITE_ID;
+        desiredMap.set(clean.id, clean);
       });
       const batch = fbDb.batch();
       existingSnap.forEach(doc => {
@@ -4539,7 +4544,7 @@ Giải thích: Phần giải thích ngắn gọn (tùy chọn).`;
           fbDb.collection('folders').where('ownerId', '==', user.uid).get(),
           fbDb.collection('decks').where('ownerId', '==', user.uid).get(),
           userRef.collection('overrides').get(),
-          userRef.collection('history').orderBy('dateIso', 'desc').limit(50).get()
+          userRef.collection('history').get()
         ]);
 
         // 1. State merge
@@ -4668,7 +4673,7 @@ Giải thích: Phần giải thích ngắn gọn (tùy chọn).`;
             }
           });
           if (addedHist) {
-            state.history.sort((a, b) => Date.parse(b.dateIso || 0) - Date.parse(a.dateIso || 0));
+            state.history.sort((a, b) => Date.parse(b.completedAt || b.dateIso || 0) - Date.parse(a.completedAt || a.dateIso || 0));
             state.history = state.history.slice(0, 50);
             isApplyingRemoteSync = true;
             try { safeSetStorage(STORAGE_KEYS.HISTORY, state.history); } finally { isApplyingRemoteSync = false; }
@@ -4731,7 +4736,7 @@ Giải thích: Phần giải thích ngắn gọn (tùy chọn).`;
         updateSyncUI();
       });
 
-      const unsubHistory = userRef.collection('history').orderBy('dateIso', 'desc').limit(50).onSnapshot(snap => {
+      const unsubHistory = userRef.collection('history').onSnapshot(snap => {
         if (!fbInitialSyncDone || snap.metadata.hasPendingWrites) return;
         const allMine = snap.docs.length > 0 && snap.docs.every(d => d.data().clientWriteId === CLIENT_WRITE_ID);
         if (allMine) return;
