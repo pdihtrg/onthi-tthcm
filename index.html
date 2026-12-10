@@ -649,7 +649,15 @@
               </select>
             </div>
           </div>
-          <div class="flex flex-col sm:flex-row gap-2 pt-1">
+          <div class="flex items-center gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200">
+            <button id="editModeCardsBtn" type="button" class="flex-1 py-2 px-3 rounded-lg text-xs sm:text-sm font-bold transition bg-white text-slate-900 shadow-xs">
+              📝 Từng câu
+            </button>
+            <button id="editModeBulkBtn" type="button" class="flex-1 py-2 px-3 rounded-lg text-xs sm:text-sm font-bold transition text-slate-600 hover:text-slate-900">
+              ⚡ Sửa text hàng loạt (Azota)
+            </button>
+          </div>
+          <div id="editDeckSingleToolbar" class="flex flex-col sm:flex-row gap-2 pt-1">
             <input id="editDeckSearchInput" type="search" placeholder="Tìm câu hỏi trong đề..." class="flex-1 min-w-0 border border-slate-200 rounded-xl px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-rose-500" />
             <button id="addQuestionToDeckBtn" type="button" class="tap-btn px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-bold shrink-0">
               + Thêm câu hỏi mới
@@ -658,6 +666,52 @@
         </div>
 
         <div id="editDeckQuestionsList" class="space-y-2.5"></div>
+
+        <div id="bulkDeckEditorPanel" class="hidden bg-white border border-slate-200 rounded-2xl p-3.5 sm:p-5 shadow-xs space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span id="bulkParseStatusBadge" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200">0 câu hợp lệ</span>
+              <span class="text-[11px] text-slate-500 hidden sm:inline">Sửa trực tiếp bên trái, xem trước tức thì bên phải</span>
+            </div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button id="bulkFormatBtn" type="button" class="tap-btn px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
+                Chuẩn hóa text
+              </button>
+              <button id="bulkResetBtn" type="button" class="tap-btn px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
+                Tải lại đề
+              </button>
+              <button id="bulkSaveBtn" type="button" class="tap-btn px-4 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-bold shadow-xs">
+                Lưu tất cả
+              </button>
+            </div>
+          </div>
+
+          <div class="flex lg:hidden items-center gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200">
+            <button id="bulkMobileWriteBtn" type="button" class="flex-1 py-1.5 px-2.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-xs">
+              ✍️ Soạn thảo text
+            </button>
+            <button id="bulkMobilePreviewBtn" type="button" class="flex-1 py-1.5 px-2.5 rounded-lg text-xs font-bold text-slate-600">
+              👁️ Xem trước hàng loạt
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+            <div id="bulkEditorWritePane" class="space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-slate-700">Soạn thảo hàng loạt</span>
+                <span class="text-[11px] text-slate-400">Hỗ trợ <code class="bg-slate-100 px-1 rounded">Đáp án đúng: B</code> hoặc <code class="bg-slate-100 px-1 rounded">*B.</code></span>
+              </div>
+              <textarea id="bulkDeckTextarea" spellcheck="false" placeholder="Câu 1: Nội dung câu hỏi?&#10;A. Lựa chọn A&#10;B. Lựa chọn B&#10;C. Lựa chọn C&#10;D. Lựa chọn D&#10;Đáp án đúng: B&#10;Giải thích: Giải thích..." class="w-full h-[60vh] min-h-[360px] font-mono text-xs sm:text-[13px] leading-relaxed border border-slate-300 rounded-xl p-3 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-500 resize-y"></textarea>
+            </div>
+            <div id="bulkEditorPreviewPane" class="hidden lg:block space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-slate-700">Xem trước hàng loạt (Azota)</span>
+                <span id="bulkPreviewCountHint" class="text-[11px] text-slate-400">Cập nhật tự động</span>
+              </div>
+              <div id="bulkDeckPreviewList" class="h-[60vh] min-h-[360px] overflow-y-auto space-y-2.5 pr-1 border border-slate-200 rounded-xl p-2.5 bg-slate-50/70"></div>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   </main>
@@ -1032,6 +1086,9 @@
       editingQuestionIdx: null,
       editDeckSearch: '',
       isAddingNewQuestion: false,
+      deckEditMode: 'cards',
+      bulkMobilePane: 'edit',
+      bulkLoadedDeckId: null,
       selectedDeckIds: new Set(
         Array.isArray(savedUIState.selectedDeckIds) ? savedUIState.selectedDeckIds : defaultDeckIds
       ),
@@ -2617,6 +2674,143 @@
       }
     }
 
+    function serializeDeckToBulkText(deck) {
+      if (!deck || !Array.isArray(deck.questions)) return '';
+      const letters = ['A', 'B', 'C', 'D'];
+      return deck.questions.map((q, idx) => {
+        const opts = (q.o || []).slice(0, 4);
+        while (opts.length < 4) opts.push('');
+        const ans = letters[q.a] || 'A';
+        const lines = [
+          `Câu ${idx + 1}: ${String(q.q || '').trim()}`,
+          `A. ${String(opts[0] || '').trim()}`,
+          `B. ${String(opts[1] || '').trim()}`,
+          `C. ${String(opts[2] || '').trim()}`,
+          `D. ${String(opts[3] || '').trim()}`,
+          `Đáp án đúng: ${ans}`
+        ];
+        if (q.e && String(q.e).trim()) {
+          lines.push(`Giải thích: ${String(q.e).trim()}`);
+        }
+        return lines.join('\n');
+      }).join('\n\n');
+    }
+
+    function parseBulkQuestionsWithDiagnostics(rawText, deckName) {
+      const res = smartParseAndFormat(rawText, deckName);
+      const raw = String(rawText || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n').trim();
+      const blocks = raw ? raw.split(/\n(?=(?:\d+\.\s*)?(?:Câu|Question|Q)\s*\d+\b)/i).map(c => c.trim()).filter(Boolean) : [];
+      const previewItems = [];
+      const letters = ['A', 'B', 'C', 'D'];
+
+      if (blocks.length > 0) {
+        blocks.forEach((blk, idx) => {
+          const single = smartParseAndFormat(blk, deckName);
+          if (single.questions.length === 1) {
+            const q = single.questions[0];
+            previewItems.push({ ok: true, num: idx + 1, q });
+          } else {
+            const firstLine = blk.split('\n')[0] || `Câu ${idx + 1}`;
+            const reason = single.totalBlocks > 0 && single.missingAnswerCount > 0
+              ? 'Thiếu đáp án đúng (ví dụ: Đáp án đúng: B hoặc *B.)'
+              : 'Thiếu nội dung câu hỏi hoặc chưa đủ 4 lựa chọn A, B, C, D';
+            previewItems.push({ ok: false, num: idx + 1, rawHeader: firstLine, reason });
+          }
+        });
+      } else if (res.questions.length > 0) {
+        res.questions.forEach((q, idx) => previewItems.push({ ok: true, num: idx + 1, q }));
+      }
+
+      return {
+        questions: res.questions,
+        formattedText: res.formattedText,
+        previewItems,
+        validCount: res.questions.length,
+        errorCount: previewItems.filter(p => !p.ok).length
+      };
+    }
+
+    function renderBulkEditorPreview() {
+      const area = document.getElementById('bulkDeckTextarea');
+      const listEl = document.getElementById('bulkDeckPreviewList');
+      const statusEl = document.getElementById('bulkParseStatusBadge');
+      const mobilePreviewBtn = document.getElementById('bulkMobilePreviewBtn');
+      if (!area || !listEl || !statusEl) return;
+
+      const deck = getAllDecks().find(d => d.id === state.editingDeckId);
+      const deckName = (document.getElementById('editDeckTitleInput')?.value || deck?.name || 'Bộ đề').trim();
+      const diag = parseBulkQuestionsWithDiagnostics(area.value, deckName);
+      const letters = ['A', 'B', 'C', 'D'];
+
+      if (diag.errorCount > 0) {
+        statusEl.className = 'text-xs font-bold px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200';
+        statusEl.textContent = `${diag.validCount} câu hợp lệ • ${diag.errorCount} câu lỗi`;
+      } else {
+        statusEl.className = 'text-xs font-bold px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200';
+        statusEl.textContent = `${diag.validCount} câu hợp lệ`;
+      }
+      if (mobilePreviewBtn) {
+        mobilePreviewBtn.textContent = `👁️ Xem trước (${diag.validCount})`;
+      }
+
+      if (diag.previewItems.length === 0) {
+        listEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-8">Nhập hoặc dán câu hỏi ở khung bên trái để xem trước hàng loạt.</p>';
+        return;
+      }
+
+      listEl.innerHTML = diag.previewItems.map(item => {
+        if (!item.ok) {
+          return `
+            <div class="bg-rose-50 border border-rose-300 rounded-xl p-3 space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-rose-700">Câu ${item.num} • Lỗi định dạng</span>
+              </div>
+              <p class="text-xs font-semibold text-slate-800 truncate">${escapeHtml(item.rawHeader)}</p>
+              <p class="text-[11px] text-rose-600">${escapeHtml(item.reason)}</p>
+            </div>
+          `;
+        }
+        const q = item.q;
+        return `
+          <div class="bg-white border border-slate-200 rounded-xl p-3 space-y-2 shadow-2xs">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-slate-500">Câu ${item.num}</span>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">Đáp án: ${letters[q.a] || 'A'}</span>
+            </div>
+            <p class="text-xs sm:text-sm font-semibold text-slate-900 leading-snug">${escapeHtml(q.q)}</p>
+            <div class="grid grid-cols-1 gap-1">
+              ${(q.o || []).map((opt, oIdx) => {
+                const isCorrect = oIdx === q.a;
+                return `<div class="text-xs px-2.5 py-1.5 rounded-lg border ${isCorrect ? 'bg-emerald-50 border-emerald-300 text-emerald-900 font-semibold' : 'bg-slate-50 border-slate-200 text-slate-700'}">${letters[oIdx]}. ${escapeHtml(opt)}</div>`;
+              }).join('')}
+            </div>
+            ${q.e ? `<p class="text-[11px] text-slate-600 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 leading-relaxed"><span class="font-bold text-slate-800">Giải thích:</span> ${escapeHtml(q.e)}</p>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function updateBulkMobilePaneUI() {
+      const writePane = document.getElementById('bulkEditorWritePane');
+      const previewPane = document.getElementById('bulkEditorPreviewPane');
+      const writeBtn = document.getElementById('bulkMobileWriteBtn');
+      const previewBtn = document.getElementById('bulkMobilePreviewBtn');
+      if (!writePane || !previewPane) return;
+      const isWrite = state.bulkMobilePane !== 'preview';
+      writePane.classList.toggle('hidden', !isWrite);
+      writePane.classList.add('lg:block');
+      previewPane.classList.toggle('hidden', isWrite);
+      previewPane.classList.add('lg:block');
+      if (writeBtn && previewBtn) {
+        writeBtn.className = isWrite
+          ? 'flex-1 py-1.5 px-2.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-xs'
+          : 'flex-1 py-1.5 px-2.5 rounded-lg text-xs font-bold text-slate-600';
+        previewBtn.className = !isWrite
+          ? 'flex-1 py-1.5 px-2.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-xs'
+          : 'flex-1 py-1.5 px-2.5 rounded-lg text-xs font-bold text-slate-600';
+      }
+    }
+
     function renderDeckEditor() {
       const createCard = document.getElementById('createDeckCard');
       const manageCard = document.getElementById('manageDecksCard');
@@ -2655,7 +2849,35 @@
       const restoreBtn = document.getElementById('restoreBuiltinDeckBtn');
       restoreBtn.classList.toggle('hidden', !(deck.builtin && state.deckOverrides[deck.id]));
 
+      const isBulk = state.deckEditMode === 'bulk';
+      const modeCardsBtn = document.getElementById('editModeCardsBtn');
+      const modeBulkBtn = document.getElementById('editModeBulkBtn');
+      const singleToolbar = document.getElementById('editDeckSingleToolbar');
       const listEl = document.getElementById('editDeckQuestionsList');
+      const bulkPanel = document.getElementById('bulkDeckEditorPanel');
+
+      if (modeCardsBtn && modeBulkBtn) {
+        modeCardsBtn.className = !isBulk
+          ? 'flex-1 py-2 px-3 rounded-lg text-xs sm:text-sm font-bold transition bg-white text-slate-900 shadow-xs'
+          : 'flex-1 py-2 px-3 rounded-lg text-xs sm:text-sm font-bold transition text-slate-600 hover:text-slate-900';
+        modeBulkBtn.className = isBulk
+          ? 'flex-1 py-2 px-3 rounded-lg text-xs sm:text-sm font-bold transition bg-white text-slate-900 shadow-xs'
+          : 'flex-1 py-2 px-3 rounded-lg text-xs sm:text-sm font-bold transition text-slate-600 hover:text-slate-900';
+      }
+      if (singleToolbar) singleToolbar.classList.toggle('hidden', isBulk);
+      if (listEl) listEl.classList.toggle('hidden', isBulk);
+      if (bulkPanel) bulkPanel.classList.toggle('hidden', !isBulk);
+
+      if (isBulk) {
+        const area = document.getElementById('bulkDeckTextarea');
+        if (area && state.bulkLoadedDeckId !== deck.id) {
+          area.value = serializeDeckToBulkText(deck);
+          state.bulkLoadedDeckId = deck.id;
+        }
+        updateBulkMobilePaneUI();
+        renderBulkEditorPreview();
+        return;
+      }
       listEl.innerHTML = '';
       const letters = ['A', 'B', 'C', 'D'];
 
@@ -3062,6 +3284,7 @@
           state.editingQuestionIdx = null;
           state.editDeckSearch = '';
           state.isAddingNewQuestion = false;
+          state.bulkLoadedDeckId = null;
           document.getElementById('editDeckSearchInput').value = '';
           renderDeckEditor();
           window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -3550,7 +3773,99 @@ Giải thích: Phần giải thích ngắn gọn (tùy chọn).`;
         state.editingDeckId = null;
         state.editingQuestionIdx = null;
         state.isAddingNewQuestion = false;
+        state.bulkLoadedDeckId = null;
         renderCustomDecksManager();
+      });
+
+      document.getElementById('editModeCardsBtn').addEventListener('click', () => {
+        state.deckEditMode = 'cards';
+        renderDeckEditor();
+      });
+
+      document.getElementById('editModeBulkBtn').addEventListener('click', () => {
+        state.deckEditMode = 'bulk';
+        state.bulkLoadedDeckId = null;
+        renderDeckEditor();
+      });
+
+      document.getElementById('bulkMobileWriteBtn').addEventListener('click', () => {
+        state.bulkMobilePane = 'edit';
+        updateBulkMobilePaneUI();
+      });
+
+      document.getElementById('bulkMobilePreviewBtn').addEventListener('click', () => {
+        state.bulkMobilePane = 'preview';
+        renderBulkEditorPreview();
+        updateBulkMobilePaneUI();
+      });
+
+      let bulkPreviewTimer = null;
+      document.getElementById('bulkDeckTextarea').addEventListener('input', () => {
+        if (bulkPreviewTimer) clearTimeout(bulkPreviewTimer);
+        bulkPreviewTimer = setTimeout(() => {
+          renderBulkEditorPreview();
+        }, 160);
+      });
+
+      document.getElementById('bulkFormatBtn').addEventListener('click', () => {
+        const area = document.getElementById('bulkDeckTextarea');
+        const deckName = document.getElementById('editDeckTitleInput').value.trim() || 'Bộ đề';
+        const res = smartParseAndFormat(area.value, deckName);
+        if (!res.formattedText) {
+          showToast('Chưa nhận diện được câu hỏi hợp lệ để chuẩn hóa.');
+          return;
+        }
+        area.value = res.formattedText;
+        renderBulkEditorPreview();
+        showToast(`Đã chuẩn hóa ${res.totalBlocks} câu hỏi!`);
+      });
+
+      document.getElementById('bulkResetBtn').addEventListener('click', () => {
+        const deck = getAllDecks().find(d => d.id === state.editingDeckId);
+        if (!deck) return;
+        document.getElementById('bulkDeckTextarea').value = serializeDeckToBulkText(deck);
+        state.bulkLoadedDeckId = deck.id;
+        renderBulkEditorPreview();
+        showToast('Đã tải lại nội dung hiện tại của bộ đề.');
+      });
+
+      document.getElementById('bulkSaveBtn').addEventListener('click', () => {
+        const ref = getEditableDeckRef(state.editingDeckId);
+        if (!ref) return;
+        const deckName = document.getElementById('editDeckTitleInput').value.trim() || ref.deck.name;
+        const area = document.getElementById('bulkDeckTextarea');
+        const diag = parseBulkQuestionsWithDiagnostics(area.value, deckName);
+
+        if (diag.validCount === 0) {
+          showToast('Không có câu hỏi hợp lệ nào để lưu!');
+          return;
+        }
+
+        const commitBulkSave = () => {
+          const shortTag = deckName.replace(/^Tư tưởng Hồ Chí Minh — /, '');
+          const oldQuestions = ref.deck.questions || [];
+          ref.deck.name = deckName;
+          ref.deck.questions = diag.questions.map((q, idx) => ({
+            ...q,
+            id: (oldQuestions[idx] && oldQuestions[idx].id) ? oldQuestions[idx].id : `${ref.deck.id}_q${idx + 1}`,
+            deckName: shortTag
+          }));
+          ref.deck.updatedAt = new Date().toISOString();
+          persistDeckEdit(state.editingDeckId, ref.isBuiltin);
+          state.bulkLoadedDeckId = ref.deck.id;
+          renderDeckEditor();
+          showToast(`Đã lưu toàn bộ ${diag.validCount} câu hỏi!`);
+        };
+
+        if (diag.errorCount > 0) {
+          openModal(
+            'Có câu bị lỗi định dạng',
+            `Hiện có ${diag.validCount} câu hợp lệ và ${diag.errorCount} câu chưa đủ thông tin/đáp án. Nếu lưu ngay, ${diag.errorCount} câu lỗi sẽ bị bỏ qua. Bạn vẫn muốn lưu?`,
+            commitBulkSave
+          );
+        } else {
+          commitBulkSave();
+        }
       });
 
       document.getElementById('saveDeckTitleBtn').addEventListener('click', () => {
