@@ -74,11 +74,8 @@
           </div>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
-          <button id="googleSignInQuickBtn" type="button" class="tap-btn px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-xs">
+          <button id="googleSignInQuickBtn" type="button" class="tap-btn px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-xs">
             Đăng nhập
-          </button>
-          <button id="quickSyncNowBtn" type="button" class="hidden tap-btn px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold border border-emerald-200">
-            Đồng bộ
           </button>
           <button id="openSyncModalBtn" type="button" class="tap-btn px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold">
             Tài khoản
@@ -670,7 +667,7 @@
     <div class="bg-white rounded-2xl max-w-md w-full p-4 sm:p-5 shadow-xl space-y-4 my-auto max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between gap-2">
         <div>
-          <h3 class="text-base font-bold text-slate-900">Đồng bộ Firebase (Google)</h3>
+          <h3 class="text-base font-bold text-slate-900">Tài khoản &amp; Đồng bộ</h3>
           <p id="syncModalStatus" class="text-xs text-slate-500 mt-0.5">Chưa đăng nhập</p>
         </div>
         <button id="closeSyncModalBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
@@ -728,36 +725,14 @@
           </div>
         </div>
 
-        <label class="flex items-center justify-between gap-3 cursor-pointer select-none pt-1">
-          <div>
-            <p class="text-xs sm:text-sm font-semibold text-slate-800">Tự động đồng bộ thời gian thực</p>
-            <p class="text-[11px] text-slate-500">Tự đẩy thay đổi lên Firestore và nhận cập nhật tức thì</p>
-          </div>
-          <input id="syncAutoToggle" type="checkbox" checked class="w-5 h-5 accent-rose-600 rounded cursor-pointer shrink-0" />
-        </label>
+        <p class="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 font-medium">
+          Mọi tiến độ, lịch sử và sổ tay của bạn đang được tự động đồng bộ theo thời gian thực.
+        </p>
 
-        <div class="grid grid-cols-2 gap-2">
-          <button id="syncNowModalBtn" type="button" class="tap-btn py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs">
-            Đồng bộ ngay
-          </button>
-          <button id="forcePushFirebaseBtn" type="button" class="tap-btn py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold">
-            Đẩy máy lên Cloud
-          </button>
-        </div>
-
-        <button id="signOutFirebaseBtn" type="button" class="w-full py-2 px-3 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50">
-          Đăng xuất khỏi thiết bị này
+        <button id="signOutFirebaseBtn" type="button" class="w-full py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100">
+          Đăng xuất
         </button>
       </div>
-
-      <details class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-600 space-y-1.5">
-        <summary class="font-bold text-slate-800 cursor-pointer select-none">Lưu ý cấu hình Firebase (chỉ làm 1 lần)</summary>
-        <ul class="list-disc pl-4 space-y-1 pt-1.5 leading-relaxed">
-          <li><strong>Authentication → Sign-in method</strong>: Bật nhà cung cấp <strong>Google</strong>.</li>
-          <li><strong>Authentication → Settings → Authorized domains</strong>: Thêm tên miền <code class="bg-white px-1 rounded border">pdihtrg.github.io</code>.</li>
-          <li><strong>Firestore Database → Rules</strong>: Cho phép người dùng đã đăng nhập đọc/ghi nhánh <code class="bg-white px-1 rounded border">users/{userId}</code> của chính mình.</li>
-        </ul>
-      </details>
     </div>
   </div>
 
@@ -3481,15 +3456,7 @@ Giải thích: Phần giải thích ngắn gọn (tùy chọn).`;
       document.getElementById('authEmailSubmitBtn').addEventListener('click', handleEmailAuthSubmit);
       document.getElementById('googleSignInQuickBtn').addEventListener('click', openSyncModal);
       document.getElementById('googleSignInModalBtn').addEventListener('click', signInWithGoogle);
-      document.getElementById('quickSyncNowBtn').addEventListener('click', () => syncNowWithFirebase(false));
-      document.getElementById('syncNowModalBtn').addEventListener('click', () => syncNowWithFirebase(false));
-      document.getElementById('forcePushFirebaseBtn').addEventListener('click', () => pushAllToFirebase(false));
       document.getElementById('signOutFirebaseBtn').addEventListener('click', signOutFromFirebase);
-      document.getElementById('syncAutoToggle').addEventListener('change', (e) => {
-        state.syncConfig.autoSync = e.target.checked;
-        safeSetStorage(STORAGE_KEYS.SYNC_CONFIG, state.syncConfig);
-        showToast(e.target.checked ? 'Đã bật tự động đồng bộ' : 'Đã tắt tự động đồng bộ');
-      });
 
       document.getElementById('modalCancelBtn').addEventListener('click', closeModal);
       document.getElementById('modalConfirmBtn').addEventListener('click', () => {
@@ -3687,7 +3654,6 @@ Giải thích: Phần giải thích ngắn gọn (tùy chọn).`;
       const dot = document.getElementById('syncStatusDot');
       const textEl = document.getElementById('syncStatusText');
       const quickSignInBtn = document.getElementById('googleSignInQuickBtn');
-      const quickBtn = document.getElementById('quickSyncNowBtn');
       const openModalBtn = document.getElementById('openSyncModalBtn');
       const modalStatus = document.getElementById('syncModalStatus');
       const signedOutBox = document.getElementById('firebaseSignedOutBox');
@@ -3720,8 +3686,7 @@ Giải thích: Phần giải thích ngắn gọn (tùy chọn).`;
       if (textEl) textEl.textContent = label;
       if (modalStatus) modalStatus.textContent = label;
       if (quickSignInBtn) quickSignInBtn.classList.toggle('hidden', connected || !fbAuth);
-      if (quickBtn) quickBtn.classList.toggle('hidden', !connected);
-      if (openModalBtn) openModalBtn.textContent = connected ? 'Tài khoản' : 'Cài đặt';
+      if (openModalBtn) openModalBtn.classList.toggle('hidden', !connected && !!fbAuth);
       if (signedOutBox) signedOutBox.classList.toggle('hidden', connected);
       if (signedInBox) signedInBox.classList.toggle('hidden', !connected);
 
@@ -4256,7 +4221,6 @@ Giải thích: Phần giải thích ngắn gọn (tùy chọn).`;
 
     function scheduleAutoPush(changedKey) {
       if (!fbUser || !fbDb || !fbInitialSyncDone) return;
-      if (state.syncConfig && state.syncConfig.autoSync === false) return;
       if (changedKey === STORAGE_KEYS.CUSTOM_FOLDERS) {
         pendingSyncSlices.add('folders');
       } else if (changedKey === STORAGE_KEYS.CUSTOM_DECKS || changedKey === STORAGE_KEYS.DECK_OVERRIDES) {
@@ -4331,7 +4295,6 @@ Giải thích: Phần giải thích ngắn gọn (tùy chọn).`;
     }
 
     function openSyncModal() {
-      document.getElementById('syncAutoToggle').checked = state.syncConfig.autoSync !== false;
       updateSyncUI();
       document.getElementById('syncModal').classList.remove('hidden');
     }
@@ -4379,12 +4342,7 @@ Giải thích: Phần giải thích ngắn gọn (tùy chọn).`;
       fbAuth.onAuthStateChanged(user => {
         fbUser = user || null;
         if (fbUser) {
-          if (state.syncConfig.autoSync !== false) {
-            initialSyncWithFirebase(fbUser, true);
-          } else {
-            fbInitialSyncDone = true;
-            updateSyncUI();
-          }
+          initialSyncWithFirebase(fbUser, true);
         } else {
           detachFirebaseListeners();
           fbInitialSyncDone = false;
